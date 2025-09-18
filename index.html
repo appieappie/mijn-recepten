@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mijn Recepten</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 20px; }
+    h1 { text-align: center; }
+    .recipe { border: 1px solid #ccc; padding: 10px; margin: 10px 0; border-radius: 8px; }
+    input, textarea, button { width: 100%; margin: 5px 0; padding: 8px; }
+    button { background: #28a745; color: white; border: none; border-radius: 5px; cursor: pointer; }
+    button:hover { background: #218838; }
+    img { max-width: 100%; border-radius: 5px; margin-top: 10px; }
+    #search { border: 2px solid #007bff; }
+  </style>
+</head>
+<body>
+  <h1>🍳 Mijn Recepten</h1>
+
+  <h3>Nieuw recept toevoegen</h3>
+  <input id="title" placeholder="Titel">
+  <textarea id="ingredients" placeholder="Ingrediënten"></textarea>
+  <textarea id="steps" placeholder="Bereiding"></textarea>
+  <input type="file" id="photo" accept="image/*">
+  <button onclick="addRecipe()">Opslaan</button>
+
+  <h3>🔍 Zoeken</h3>
+  <input id="search" placeholder="Zoek op titel, ingrediënt of bereidingswijze" oninput="renderRecipes()">
+
+  <h3>📖 Receptenlijst</h3>
+  <div id="recipeList"></div>
+
+  <script>
+    let recipes = JSON.parse(localStorage.getItem("recipes") || "[]");
+
+    function renderRecipes() {
+      const search = document.getElementById("search").value.toLowerCase();
+      const list = document.getElementById("recipeList");
+      list.innerHTML = "";
+
+      recipes
+        .filter(r => 
+          r.title.toLowerCase().includes(search) ||
+          r.ingredients.toLowerCase().includes(search) ||
+          r.steps.toLowerCase().includes(search)
+        )
+        .forEach((r, i) => {
+          list.innerHTML += `
+            <div class="recipe">
+              <h4>${r.title}</h4>
+              <p><b>Ingrediënten:</b><br>${r.ingredients}</p>
+              <p><b>Bereiding:</b><br>${r.steps}</p>
+              ${r.photo ? `<img src="${r.photo}" alt="Foto van ${r.title}">` : ""}
+              <button onclick="deleteRecipe(${i})" style="background:#dc3545">Verwijderen</button>
+            </div>`;
+        });
+
+      if (list.innerHTML === "") {
+        list.innerHTML = "<p>Geen recepten gevonden.</p>";
+      }
+    }
+
+    function addRecipe() {
+      const title = document.getElementById("title").value;
+      const ingredients = document.getElementById("ingredients").value;
+      const steps = document.getElementById("steps").value;
+      const photoInput = document.getElementById("photo");
+
+      if (!title.trim()) return alert("Titel is verplicht!");
+
+      if (photoInput.files && photoInput.files[0]) {
+        const reader = new FileReader();
+        reader.onload = function(e) {
+          saveRecipe(title, ingredients, steps, e.target.result);
+        };
+        reader.readAsDataURL(photoInput.files[0]);
+      } else {
+        saveRecipe(title, ingredients, steps, null);
+      }
+    }
+
+    function saveRecipe(title, ingredients, steps, photo) {
+      recipes.push({ title, ingredients, steps, photo });
+      localStorage.setItem("recipes", JSON.stringify(recipes));
+      renderRecipes();
+
+      document.getElementById("title").value = "";
+      document.getElementById("ingredients").value = "";
+      document.getElementById("steps").value = "";
+      document.getElementById("photo").value = "";
+    }
+
+    function deleteRecipe(i) {
+      if (confirm("Weet je zeker dat je dit recept wilt verwijderen?")) {
+        recipes.splice(i, 1);
+        localStorage.setItem("recipes", JSON.stringify(recipes));
+        renderRecipes();
+      }
+    }
+
+    renderRecipes();
+  </script>
+</body>
+</html>
